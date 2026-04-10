@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fintest-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "让金融自动化测试更安全、更精准、更合规。基于 Pytest 的金融领域测试增强插件。"
 readme = "README.md"
 requires-python = ">=3.8"
@@ -12,7 +12,7 @@ license = {text = "MIT"}
 authors = [
     {name = "FinTest Contributors"}
 ]
-keywords = ["pytest", "plugin", "testing", "financial", "fintech", "assertion", "masking"]
+keywords = ["pytest", "plugin", "testing", "financial", "fintech", "assertion", "masking", "crypto", "sm2", "sm4"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Framework :: Pytest",
@@ -32,9 +32,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+crypto = [
+    "cryptography>=41.0",
+    "gmssl>=3.2",
+]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
+    "cryptography>=41.0",
+    "gmssl>=3.2",
     "black>=23.0",
     "ruff>=0.1.0",
 ]
