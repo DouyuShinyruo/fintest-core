@@ -9,12 +9,29 @@ import abc
 import base64
 import hashlib
 import os
+import time
+import uuid
 from typing import Optional
 
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-from cryptography.hazmat.primitives import padding as sym_padding
+# cryptography 属于可选的 crypto 扩展，基础安装（精度断言 + 脱敏）不依赖它，
+# 所以这里不能在模块顶层无条件导入，否则 import fintest 就会失败。
+try:
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    from cryptography.hazmat.primitives import padding as sym_padding
+
+    _CRYPTOGRAPHY_AVAILABLE = True
+except ImportError:
+    _CRYPTOGRAPHY_AVAILABLE = False
+
+
+def _require_cryptography() -> None:
+    """RSA/AES 功能依赖 cryptography；未安装时给出明确的安装提示。"""
+    if not _CRYPTOGRAPHY_AVAILABLE:
+        raise ImportError(
+            "RSA/AES 需要 cryptography，请安装 crypto 扩展：pip install fintest-core[crypto]"
+        )
 
 
 class CryptoProvider(abc.ABC):
@@ -86,11 +103,13 @@ class CryptoProvider(abc.ABC):
 
 def _load_private_key(pem: str):
     """加载 PEM 格式私钥。"""
+    _require_cryptography()
     return serialization.load_pem_private_key(pem.encode("utf-8"), password=None)
 
 
 def _load_public_key(pem: str):
     """加载 PEM 格式公钥。"""
+    _require_cryptography()
     return serialization.load_pem_public_key(pem.encode("utf-8"))
 
 
@@ -110,6 +129,8 @@ class RSACryptoProvider(CryptoProvider):
         return base64.b64encode(signature).decode("utf-8")
 
     def verify(self, data: bytes, signature_b64: str, public_key_pem: str) -> bool:
+        # 放在 try 之外：缺依赖不应该被下面的 except Exception 吞成「验签失败」
+        _require_cryptography()
         try:
             public_key = _load_public_key(public_key_pem)
             signature = base64.b64decode(signature_b64)
@@ -129,6 +150,7 @@ class RSACryptoProvider(CryptoProvider):
         key_b64: Base64 编码的 16/24/32 字节密钥。
         输出格式: IV(16字节) + 密文
         """
+        _require_cryptography()
         key = base64.b64decode(key_b64)
         iv = os.urandom(16)
         cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
@@ -146,6 +168,7 @@ class RSACryptoProvider(CryptoProvider):
 
         输入格式: IV(16字节) + 密文
         """
+        _require_cryptography()
         key = base64.b64decode(key_b64)
         iv = ciphertext[:16]
         actual_ciphertext = ciphertext[16:]
@@ -169,6 +192,7 @@ def generate_test_keypair() -> tuple[str, str]:
     Returns:
         (private_key_pem, public_key_pem)
     """
+    _require_cryptography()
     from cryptography.hazmat.primitives.asymmetric import rsa
 
     private_key = rsa.generate_private_key(
@@ -220,10 +244,6 @@ def get_crypto_provider(sign_type: str = "RSA") -> CryptoProvider:
 
 
 # === 防重放辅助函数 ===
-
-import time
-import uuid
-
 
 def generate_nonce() -> str:
     """生成随机 Nonce (UUID4)。"""

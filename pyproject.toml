@@ -7,7 +7,7 @@ name = "fintest-core"
 version = "0.2.0"
 description = "让金融自动化测试更安全、更精准、更合规。基于 Pytest 的金融领域测试增强插件。"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 license = {text = "MIT"}
 authors = [
     {name = "FinTest Contributors"}
@@ -19,16 +19,18 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Testing",
     "Topic :: Software Development :: Quality Assurance",
 ]
+# 7.4 是插件用到的 hook wrapper（wrapper=True）可用的最低版本
 dependencies = [
-    "pytest>=7.0,<9.0",
+    "pytest>=7.4",
 ]
 
 [project.optional-dependencies]
@@ -37,7 +39,7 @@ crypto = [
     "gmssl>=3.2",
 ]
 dev = [
-    "pytest>=7.0",
+    "pytest>=7.4",
     "pytest-cov>=4.0",
     "cryptography>=41.0",
     "gmssl>=3.2",
@@ -46,9 +48,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/fintest/fintest-core"
-Documentation = "https://github.com/fintest/fintest-core#readme"
-"Bug Tracker" = "https://github.com/fintest/fintest-core/issues"
+Homepage = "https://github.com/DouyuShinyruo/fintest-core"
+Documentation = "https://github.com/DouyuShinyruo/fintest-core#readme"
+"Bug Tracker" = "https://github.com/DouyuShinyruo/fintest-core/issues"
+Changelog = "https://github.com/DouyuShinyruo/fintest-core/releases"
 
 [project.entry-points."pytest11"]
 fintest-core = "fintest.plugin"
@@ -60,13 +63,13 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.pytest.ini_options]
-minversion = "7.0"
+minversion = "7.4"
 testpaths = ["tests"]
 addopts = "-ra -q"
 
 [tool.black]
 line-length = 100
-target-version = ["py38", "py39", "py310", "py311"]
+target-version = ["py39", "py310", "py311"]
 
 [tool.ruff]
 line-length = 100
