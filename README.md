@@ -1,5 +1,9 @@
 # FinTest-Core
 
+[![CI](https://github.com/DouyuShinyruo/fintest-core/actions/workflows/ci.yml/badge.svg)](https://github.com/DouyuShinyruo/fintest-core/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+
 > 让金融自动化测试更安全、更精准、更合规。
 
 基于 **Pytest** 的金融领域测试增强插件库，专为金额计算、敏感数据保护和安全通信设计。
@@ -47,6 +51,8 @@ def test_transfer(payload):
 
 ## 安装
 
+环境要求：Python 3.9+，pytest 7.4+。
+
 ```bash
 # 基础安装（精度断言 + 脱敏）
 pip install fintest-core
@@ -54,6 +60,14 @@ pip install fintest-core
 # 完整安装（+ 国际标准加密 + 国密）
 pip install fintest-core[crypto]
 ```
+
+> FinTest-Core 还没有发布到 PyPI，发布前请从源码安装：
+>
+> ```bash
+> git clone https://github.com/DouyuShinyruo/fintest-core.git
+> cd fintest-core
+> pip install ".[crypto]"
+> ```
 
 ---
 
@@ -93,6 +107,16 @@ masked = mask_data("卡号 6222021234567890，手机 13812345678")
 # pytest 命令行启用，自动脱敏测试失败信息
 pytest --fintest-mask
 ```
+
+开启后，pytest 打印出来的信息里这些位置都会被脱敏：
+
+- 断言失败的解释（`assert '6222******7890' == ...`）和异常消息（带 `[MASKED]` 前缀）
+- traceback 里的源码行（写在代码里的字面量）
+- `--showlocals` 显示的局部变量
+- 捕获到的 stdout / stderr / log，包括 `-rP`、`-rA` 打印的通过用例的输出
+- `--junitxml` 生成的报告
+
+两点限制：`-s` 直接输出到终端的内容和 `--log-cli-level` 的实时日志不经过测试报告，不会被脱敏；脱敏基于正则匹配，只覆盖下面列出的几类数据。
 
 脱敏规则：
 - 银行卡号（16-19位）：保留前6后4
@@ -190,7 +214,8 @@ fintest-core/
 │   │   └── keys.py            # 密钥管理
 │   └── fixtures/
 │       └── __init__.py        # pytest fixtures
-├── tests/                     # 105 个测试用例
+├── tests/                     # 单元测试 + 插件测试（pytester）
+├── .github/workflows/         # CI（多 Python / pytest 版本）+ 发布到 PyPI
 └── pyproject.toml
 ```
 

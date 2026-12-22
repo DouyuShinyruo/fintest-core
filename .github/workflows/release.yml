@@ -1,0 +1,57 @@
+# 发布到 PyPI。用 PyPI 的 trusted publishing（OIDC），不需要保存 API token。
+#
+# 一次性配置（在 PyPI 上完成）：
+#   Publish → Pending Publisher → PyPI → Project name: fintest-core
+#   Owner: DouyuShinyruo  Repository: fintest-core
+#   Workflow name: release.yml  Environment name: pypi
+#
+# 之后在 GitHub 上发布一个 Release（或手动触发）就会构建并上传。
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build sdist and wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: |
+          python -m pip install build
+          python -m build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/fintest-core/
+    permissions:
+      # trusted publishing 需要用 OIDC 换取临时的发布凭据
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
