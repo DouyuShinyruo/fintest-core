@@ -147,6 +147,25 @@ def test_sensitive_query(payload):
     return requests.post("/api/query", json=payload)
 ```
 
+函数返回 HTTP 响应时，装饰器还会校验响应的签名和时间戳、按需解密响应字段，结果挂在响应上：
+
+```python
+response = test_transfer(payload={"amount": "100.50"})
+
+response._fintest.signature_valid   # True / False；没有可校验的签名时为 None
+response._fintest.timestamp_valid   # True / False；响应里没有时间戳时为 None
+response._fintest.decrypted_fields  # 已解密的字段名
+response._fintest_data              # 解密后的响应 JSON
+```
+
+默认发现问题不强制失败，只记 warning 日志（测试失败时能在 "Captured log" 里看到）。加 `strict=True` 则直接抛出 `FinTestVerificationError`：
+
+```python
+@fin_request(sign_type="RSA", strict=True)
+def test_transfer(payload):
+    return requests.post("/api/transfer", json=payload)
+```
+
 ---
 
 ## API 参考
@@ -177,6 +196,7 @@ def test_sensitive_query(payload):
 | sign_fields | None | 参与签名的字段，None=全部 |
 | encrypt_fields | None | 需要加密的字段，None=全部 |
 | key_config | None | 密钥配置，None=从环境变量加载 |
+| strict | False | 发现问题时是否直接抛出 `FinTestVerificationError` |
 
 ### 命令行选项
 
@@ -195,6 +215,15 @@ def test_sensitive_query(payload):
 | `FINTEST_PUBLIC_KEY` | 公钥 PEM 内容 |
 | `FINTEST_PUBLIC_KEY_PATH` | 公钥文件路径 |
 | `FINTEST_SECRET_KEY` | 对称加密密钥（Base64） |
+
+### pytest fixtures
+
+安装后自动可用，密钥按上面的环境变量加载：
+
+| Fixture | 说明 |
+|------|------|
+| `fintest_keys` | `KeyConfig`：按环境变量加载的密钥配置 |
+| `fintest_signer` | 与签名类型对应的加密提供者，提供 `sign` / `verify` / `encrypt` / `decrypt` / `hash` |
 
 ---
 
@@ -220,6 +249,10 @@ fintest-core/
 ```
 
 ---
+
+## 安全说明
+
+AES 和 SM4 都是 **CBC 模式、不带认证**，这是为了和现有金融接口的报文格式保持一致。代价是：用错密钥时，解密大约有 1/16 的概率不报错而是解出乱码；密文被篡改也无法可靠地发现。需要完整性保证时，请在业务层另外校验（MAC 或验签）。
 
 ## 免责声明
 

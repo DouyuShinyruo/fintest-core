@@ -5,12 +5,12 @@ import pytest
 # gmssl 可能未安装，跳过测试
 gmssl = pytest.importorskip("gmssl")
 
+from fintest.security.crypto import get_crypto_provider
 from fintest.security.gm_crypto import (
     SMCryptoProvider,
     generate_test_sm2_keypair,
     generate_test_sm4_key,
 )
-from fintest.security.crypto import get_crypto_provider
 
 
 class TestSM2Provider:

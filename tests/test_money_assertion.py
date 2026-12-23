@@ -2,9 +2,11 @@
 测试 assert_money_equal 断言功能。
 """
 
-import pytest
 from decimal import Decimal
-from fintest.assertions.money import assert_money_equal, MoneyAssertionError
+
+import pytest
+
+from fintest.assertions.money import MoneyAssertionError, assert_money_equal
 
 
 class TestAssertMoneyEqual:

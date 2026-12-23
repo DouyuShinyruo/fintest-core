@@ -17,9 +17,9 @@ from typing import Optional
 # 所以这里不能在模块顶层无条件导入，否则 import fintest 就会失败。
 try:
     from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives import padding as sym_padding
     from cryptography.hazmat.primitives.asymmetric import padding
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-    from cryptography.hazmat.primitives import padding as sym_padding
 
     _CRYPTOGRAPHY_AVAILABLE = True
 except ImportError:

@@ -1,7 +1,9 @@
 """测试密钥管理模块。"""
 
 import os
+
 import pytest
+
 from fintest.security.keys import KeyConfig, KeyManager
 
 
