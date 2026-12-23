@@ -39,10 +39,19 @@ for call in (
     else:
         raise SystemExit("expected ImportError")
 
-# pytest 加载插件也不需要 cryptography
+# pytest 加载插件也不需要 cryptography。
+# 包已安装时，插件会通过 pytest11 入口点自动注册为 fintest-core，这时再传 -p fintest.plugin
+# 会因为同一个模块换个名字重复注册而报错；所以只在没装包的情况下显式加载。
 import pytest
+from importlib.metadata import entry_points
 
-assert pytest.main(["--help", "-p", "fintest.plugin"]) == 0
+try:
+    installed = any(ep.name == "fintest-core" for ep in entry_points(group="pytest11"))
+except TypeError:  # Python 3.9 只有字典形式的接口
+    installed = any(ep.name == "fintest-core" for ep in entry_points()["pytest11"])
+
+args = ["--help"] if installed else ["--help", "-p", "fintest.plugin"]
+assert pytest.main(args) == 0
 '''
 
 
