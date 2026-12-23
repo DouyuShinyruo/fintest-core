@@ -1,17 +1,17 @@
 """测试国际标准加密模块 (RSA/AES/SHA256)。"""
 
 import pytest
+
 from fintest.security.crypto import (
     RSACryptoProvider,
-    generate_test_keypair,
-    generate_test_aes_key,
-    get_crypto_provider,
-    generate_nonce,
     add_timestamp_nonce,
-    verify_timestamp,
     build_sign_content,
+    generate_nonce,
+    generate_test_aes_key,
+    generate_test_keypair,
+    get_crypto_provider,
+    verify_timestamp,
 )
-
 
 PRIVATE_KEY, PUBLIC_KEY = generate_test_keypair()
 AES_KEY = generate_test_aes_key()
@@ -68,10 +68,19 @@ class TestAESProvider:
         assert ct1 != ct2  # 不同 IV
 
     def test_decrypt_wrong_key_fails(self):
-        other_key = generate_test_aes_key()
+        """用错误的密钥解密，不能得到原文。
+
+        CBC 模式没有完整性校验，密钥错了只会解出一段随机数据，去填充检查偶尔会
+        恰好通过而不报错。所以这里不断言「一定抛异常」，只断言「解不出原文」。
+        """
         ciphertext = PROVIDER.encrypt(b"secret", AES_KEY)
-        with pytest.raises(Exception):
-            PROVIDER.decrypt(ciphertext, other_key)
+        for _ in range(8):
+            try:
+                plaintext = PROVIDER.decrypt(ciphertext, generate_test_aes_key())
+            except Exception:
+                # 去填充检查失败，是这条路径上最常见的失败方式
+                continue
+            assert plaintext != b"secret"
 
     def test_encrypt_empty_data(self):
         ciphertext = PROVIDER.encrypt(b"", AES_KEY)

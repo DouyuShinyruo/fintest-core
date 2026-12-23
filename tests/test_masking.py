@@ -3,6 +3,7 @@
 """
 
 import pytest
+
 from fintest.security.masking import MaskingRules, mask_data
 
 

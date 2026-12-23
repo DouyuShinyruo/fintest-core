@@ -1,17 +1,18 @@
 """FinTest-Core 测试配置。"""
-import pytest
-from fintest.assertions.money import assert_money_equal, MoneyAssertionError
+
+from decimal import Decimal
 
 
-# 测试辅助函数
 def pytest_assertrepr_compare(op, left, right):
-    """自定义断言失败时的错误信息显示。"""
-    if isinstance(left, (int, float, str)) and isinstance(right, (int, float, str)):
-        # 对于涉及金额的比较，提供更友好的提示
+    """金额（Decimal）直接用 == 比较失败时，提示改用 assert_money_equal。
+
+    只在操作数里有 Decimal 时介入，其它比较保持 pytest 默认的显示。
+    """
+    if op == "==" and (isinstance(left, Decimal) or isinstance(right, Decimal)):
         return [
             "Money comparison failed:",
             f"  Left:  {left}",
             f"  Right: {right}",
-            f"  Hint:  Use assert_money_equal() for decimal precision"
+            "  Hint:  Use assert_money_equal() for decimal precision",
         ]
     return None

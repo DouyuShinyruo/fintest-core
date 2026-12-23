@@ -34,10 +34,9 @@ class SMCryptoProvider(CryptoProvider):
 
             pubkey_hex = self._pem_to_hex(public_key_pem)
             crypt = CryptSM2(public_key=pubkey_hex, private_key="")
-            signature_hex = bytes.fromhex(base64.b64decode(signature_b64).hex())
-            # gmssl verify expects the original sign output (hex string or bytes)
-            signature_hex_str = base64.b64decode(signature_b64).hex()
-            return crypt.verify(signature_hex_str, data)
+            # gmssl 的 verify 接收的是 sign() 输出的 hex 字符串
+            signature_hex = base64.b64decode(signature_b64).hex()
+            return crypt.verify(signature_hex, data)
         except Exception:
             return False
 
@@ -46,8 +45,8 @@ class SMCryptoProvider(CryptoProvider):
 
         输出格式: IV(16字节) + 密文
         """
-        from gmssl.sm4 import CryptSM4, SM4_ENCRYPT
         from gmssl.func import pkcs7_padding
+        from gmssl.sm4 import SM4_ENCRYPT, CryptSM4
 
         key = base64.b64decode(key_b64)
         iv = os.urandom(16)
@@ -61,8 +60,8 @@ class SMCryptoProvider(CryptoProvider):
 
     def decrypt(self, ciphertext: bytes, key_b64: str) -> bytes:
         """SM4-CBC 解密。"""
-        from gmssl.sm4 import CryptSM4, SM4_DECRYPT
         from gmssl.func import pkcs7_unpadding
+        from gmssl.sm4 import SM4_DECRYPT, CryptSM4
 
         key = base64.b64decode(key_b64)
         iv = ciphertext[:16]

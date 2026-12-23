@@ -4,9 +4,8 @@
 基于 decimal.Decimal 避免浮点精度问题，提供带容忍度的金额比较。
 """
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Union
-
 
 Number = Union[int, float, str, Decimal]
 

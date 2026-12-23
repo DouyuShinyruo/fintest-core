@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Lint
+        run: |
+          python -m pip install "ruff==0.17.*"
+          ruff check .
+
+  test:
+    name: Python ${{ matrix.python-version }} / pytest ${{ matrix.pytest-label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        os: [ubuntu-latest]
+        pytest-label: [latest]
+        pytest-spec: [pytest]
+        include:
+          # ubuntu-latest（26.04）的 runner 上没有 Python 3.9
+          - python-version: "3.9"
+            os: ubuntu-24.04
+            pytest-label: latest
+            pytest-spec: pytest
+          # pyproject 里声明的最低 pytest 版本，以及最后一个 8.x
+          - python-version: "3.10"
+            os: ubuntu-latest
+            pytest-label: "7.4 (minimum)"
+            pytest-spec: "pytest==7.4.4"
+          - python-version: "3.11"
+            os: ubuntu-latest
+            pytest-label: "8.x"
+            pytest-spec: "pytest<9"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      # pytest-spec 必须加引号：`pytest<9` 不加引号会被 bash 当成输入重定向
+      - name: Install
+        run: python -m pip install -e ".[dev]" "${{ matrix.pytest-spec }}"
+
+      - name: Test
+        run: python -m pytest --cov=fintest --cov-report=term-missing
+
+  package:
+    name: Build wheel and smoke-test the base install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install build
+          python -m build
+
+      # 不装 crypto 扩展、只装 wheel：基础功能要能导入，pytest 要能通过入口点自动加载插件
+      - name: Smoke test the wheel without the crypto extra
+        run: |
+          python -m venv .venv-base
+          .venv-base/bin/pip install dist/*.whl
+          .venv-base/bin/python -c "from fintest import assert_money_equal; assert_money_equal(0.1 + 0.2, '0.3', tolerance=0.0001)"
+          .venv-base/bin/python -m pytest --help | grep -- "--fintest-mask"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error

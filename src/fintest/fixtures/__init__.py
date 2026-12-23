@@ -2,8 +2,8 @@
 
 import pytest
 
-from ..security.keys import KeyManager, KeyConfig
 from ..security.crypto import get_crypto_provider
+from ..security.keys import KeyManager
 
 
 @pytest.fixture(scope="session")
