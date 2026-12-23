@@ -17,6 +17,9 @@ from .security.masking import MaskingRules
 
 MASKING_RULES: pytest.StashKey[Optional[MaskingRules]] = pytest.StashKey()
 
+# 让 fintest_keys / fintest_signer 这两个 fixture 随插件一起可用
+pytest_plugins = ["fintest.fixtures"]
+
 
 def pytest_addoption(parser):
     """注册命令行选项。"""

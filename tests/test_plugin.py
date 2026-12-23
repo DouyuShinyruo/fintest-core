@@ -222,6 +222,26 @@ class TestOptions:
         assert "wrong cvv ***" in output
 
 
+class TestFixtures:
+    """插件自带的 fixture。"""
+
+    def test_fixtures_are_available(self, pytester):
+        """fintest_keys / fintest_signer 定义在 fintest.fixtures 里，要随插件一起可用。"""
+        result = _run(
+            pytester,
+            test_file='''
+            from fintest.security.keys import KeyConfig
+
+
+            def test_fixtures(fintest_keys, fintest_signer):
+                assert isinstance(fintest_keys, KeyConfig)
+                assert fintest_keys.sign_type == "RSA"
+                assert hasattr(fintest_signer, "sign")
+            ''',
+        )
+        result.assert_outcomes(passed=1)
+
+
 class TestOutcomes:
     """脱敏不应改变 skip / xfail 等结果。"""
 
