@@ -65,10 +65,19 @@ class TestSM4Provider:
         assert ct1 != ct2
 
     def test_sm4_decrypt_wrong_key(self):
-        other_key = generate_test_sm4_key()
+        """用错误的密钥解密，不能得到原文。
+
+        CBC 模式没有完整性校验，密钥错了只会解出一段随机数据，去填充检查有大约
+        1/16 的概率恰好通过而不报错。所以这里不断言「一定抛异常」，只断言「解不出原文」。
+        """
         ciphertext = self.provider.encrypt(b"secret", self.key)
-        with pytest.raises(Exception):
-            self.provider.decrypt(ciphertext, other_key)
+        for _ in range(8):
+            try:
+                plaintext = self.provider.decrypt(ciphertext, generate_test_sm4_key())
+            except Exception:
+                # 去填充检查失败，是这条路径上最常见的失败方式
+                continue
+            assert plaintext != b"secret"
 
     def test_sm4_empty_data(self):
         ciphertext = self.provider.encrypt(b"", self.key)
